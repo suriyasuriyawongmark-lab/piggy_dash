@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Piggy Dash: หนีมือเชือด (Subway Edition)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+            background: #ffd6e7;
+            font-family: 'Kanit', 'Fredoka', sans-serif;
+            touch-action: none;
+        }
+        #gameCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            z-index: 1;
+            outline: none;
+        }
+        .hud-pill {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            border: 2.5px solid #f472b6;
+            box-shadow: 0 4px 12px rgba(236, 72, 153, 0.22);
+        }
+        .btn-pink {
+            background: linear-gradient(180deg, #ff7eb3 0%, #ec4899 100%);
+            border: 3px solid #fff;
+            box-shadow: 0 6px 0 #be185d, 0 12px 24px rgba(236, 72, 153, 0.45);
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .btn-pink:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 #be185d, 0 14px 28px rgba(236, 72, 153, 0.5);
+        }
+        .btn-pink:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #be185d, 0 4px 10px rgba(236, 72, 153, 0.4);
+        }
+        .ctrl-btn {
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(6px);
+            border: 2.5px solid #f472b6;
+            box-shadow: 0 4px 0 rgba(219, 39, 119, 0.35);
+            transition: transform 0.08s ease;
+            touch-action: manipulation;
+        }
+        .ctrl-btn:active {
+            transform: translateY(3px) scale(0.94);
+            background: rgba(252, 231, 243, 0.98);
+        }
+        .board-btn {
+            background: linear-gradient(180deg, #a5f3fc 0%, #38bdf8 100%);
+            border: 2.5px solid #fff;
+            box-shadow: 0 4px 0 #0284c7, 0 8px 16px rgba(14, 165, 233, 0.35);
+            transition: transform 0.1s ease;
+            touch-action: manipulation;
+        }
+        .board-btn:active {
+            transform: translateY(3px) scale(0.95);
+        }
+        @keyframes pulseDanger {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.06); }
+        }
+        .danger-warning {
+            animation: pulseDanger 2.2s infinite ease-in-out;
+        }
+        @keyframes toastPop {
+            0% { transform: translate(-50%, -12px) scale(0.95); opacity: 0; }
+            18% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+            82% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -10px) scale(0.97); opacity: 0; }
+        }
+        .toast-anim {
+            animation: toastPop 2.1s forwards ease-out;
+        }
+        @keyframes toastPop {
+            0% { transform: translate(-50%, -20px) scale(0.8); opacity: 0; }
+            15% { transform: translate(-50%, 0) scale(1.05); opacity: 1; }
+            85% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -15px) scale(0.9); opacity: 0; }
+        }
+        .toast-anim {
+            animation: toastPop 2s forwards ease-out;
+        }
+        .pastel-card {
+            background: rgba(255, 250, 252, 0.96);
+            backdrop-filter: blur(12px);
+            border: 4px solid #f9a8d4;
+            box-shadow: 0 18px 40px rgba(219, 39, 119, 0.25);
+        }
+        .hidden {
+            display: none !important;
+        }
+    </style>
+<style>
+/* ===== Subway-style UI (ธีมชมพูเดิม) ===== */
+#hud{flex-direction:row-reverse;padding-top:max(12px,env(safe-area-inset-top))}
+#hud>div:first-child{flex-direction:column;align-items:flex-end;gap:6px}
+#hud .hud-pill{background:rgba(60,12,40,.72);border:2px solid #fff;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+#scoreDisplay{font:italic 700 30px Fredoka,sans-serif;letter-spacing:2px;text-shadow:0 3px 0 #be185d}
+#carrotDisplay{font:italic 700 22px Fredoka,sans-serif;color:#ffd23f}
+#pauseBtn,#muteBtn{border-radius:14px;width:46px;height:46px;background:linear-gradient(#ff7eb3,#db2777)!important}
+#powerupHud{top:118px}#dangerAlert{top:156px}#levelUpToast{top:196px}
+.ctrl-btn{width:64px;height:64px;border-radius:50%;border:3px solid #fff;background:rgba(236,72,153,.6);box-shadow:0 5px 0 rgba(100,10,60,.45)}
+.pastel-card{border:5px solid #fff;box-shadow:0 10px 0 #be185d,0 24px 50px rgba(80,0,40,.35)}
+.pastel-card h1,.pastel-card h2{font:italic 700 46px/1.1 Fredoka,Kanit,sans-serif;color:#ffd23f;-webkit-text-stroke:8px #7a1248;paint-order:stroke fill;transform:rotate(-3deg)}
+#startBtn,#resumeBtn{background:linear-gradient(#8ee84a,#2fb344);box-shadow:0 7px 0 #19722a}
+</style>
+</head>
+<body>
+
+    <!-- 1. Canvas เต็มหน้าจอสำหรับวาดเกม 2.5D -->
+    <canvas id="gameCanvas" tabindex="0"></canvas>
+
+    <!-- 2. หน้าจอเริ่มต้น (Start Screen Overlay) -->
+    <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-pink-900/15 backdrop-blur-[2px]">
+        <div class="pastel-card rounded-3xl p-6 sm:p-8 max-w-md w-full text-center relative overflow-hidden">
+            <div class="inline-block bg-pink-100 text-pink-600 font-bold text-xs sm:text-sm px-3 py-1 rounded-full mb-2 border border-pink-300">
+                🚄 Subway Edition • Pastel Pink
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-bold text-pink-600 leading-tight drop-shadow-sm">
+                Piggy Dash
+            </h1>
+            <p class="text-xl sm:text-2xl font-bold text-rose-500 mb-3">
+                🐷 หนีมือเชือด (Subway)
+            </p>
+
+            <!-- สรุปคะแนนสูงสุด & แครอทสะสม -->
+            <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+                <div class="inline-flex items-center gap-1.5 bg-amber-50 border-2 border-amber-300 text-amber-700 font-semibold px-3 py-1 rounded-full text-sm">
+                    <span>🏆 สูงสุด:</span>
+                    <span id="startHighScore" class="font-bold">0</span>
+                </div>
+                <div class="inline-flex items-center gap-1.5 bg-orange-50 border-2 border-orange-300 text-orange-700 font-semibold px-3 py-1 rounded-full text-sm">
+                    <span>🥕 รวม:</span>
+                    <span id="startTotalCarrots" class="font-bold">0</span>
+                </div>
+            </div>
+
+            <!-- วิธีเล่นสั้นๆ -->
+            <div class="bg-pink-50/95 border-2 border-pink-200 rounded-2xl p-3.5 mb-5 text-left text-xs sm:text-sm text-pink-800 space-y-1.5">
+                <div class="flex items-center gap-2">
+                    <span class="bg-white border border-pink-300 rounded-lg px-2 py-0.5 font-bold whitespace-nowrap">⬅️ ➡️ / A D</span>
+                    <span>เปลี่ยนเลนหลบรถรางฟาร์ม & กองฟาง</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="bg-white border border-pink-300 rounded-lg px-2 py-0.5 font-bold whitespace-nowrap">⬆️ / W / Space</span>
+                    <span>กระโดด / วิ่งขึ้นทางลาดบนหลังคารถราง</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="bg-white border border-pink-300 rounded-lg px-2 py-0.5 font-bold whitespace-nowrap">⬇️ / S</span>
+                    <span>กลิ้งลอดป้ายสูง / พุ่งลงพื้นเร็ว</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="bg-white border border-sky-300 text-sky-700 rounded-lg px-2 py-0.5 font-bold whitespace-nowrap">Space x2 / E / Shift</span>
+                    <span>เปิดใช้ <b>Piggy Board 🛹</b> กันชน 1 ครั้ง!</span>
+                </div>
+                <div class="flex items-center gap-2 pt-0.5">
+                    <span class="text-base">🧲 👟 🚀 ⭐</span>
+                    <span>แม่เหล็ก • รองเท้าเด้ง • เจ็ทแพ็กรุ้ง • คะแนน x2</span>
+                </div>
+            </div>
+
+            <button id="startBtn" class="btn-pink w-full py-3.5 rounded-2xl text-white font-bold text-xl sm:text-2xl cursor-pointer">
+                เริ่มวิ่ง! (Start) 🏃‍♂️
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. HUD ระหว่างเล่น -->
+    <div id="hud" class="hidden fixed inset-x-0 top-0 z-20 p-3 sm:p-4 flex items-start justify-between gap-2 pointer-events-none">
+        <!-- ซ้าย: คะแนน, แครอท, คอมโบ -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 max-w-[60%]">
+            <div class="hud-pill rounded-full px-3 sm:px-3.5 py-1 flex items-center gap-1.5 text-pink-700 font-bold text-sm sm:text-base">
+                <span>⭐</span>
+                <span id="scoreDisplay">0</span>
+            </div>
+            <div class="hud-pill rounded-full px-3 sm:px-3.5 py-1 flex items-center gap-1.5 text-orange-600 font-bold text-sm sm:text-base">
+                <span>🥕</span>
+                <span id="carrotDisplay">0</span>
+            </div>
+            <div id="comboBadge" class="hidden hud-pill bg-rose-100 border-rose-400 text-rose-600 rounded-full px-2.5 py-1 text-xs sm:text-sm font-bold">
+                🔥 x1
+            </div>
+            <div class="hidden md:flex hud-pill rounded-full px-3 py-1 items-center gap-1.5 text-amber-600 font-semibold text-xs sm:text-sm">
+                <span>🏆</span>
+                <span id="hudHighScore">0</span>
+            </div>
+        </div>
+
+        <!-- กลางล่างด้านบน: แสดงสถานะไอเทมพิเศษ -->
+        <div id="powerupHud" class="hidden fixed top-14 sm:top-16 left-1/2 -translate-x-1/2 z-20 flex flex-wrap justify-center gap-1.5 pointer-events-none w-full max-w-md px-2">
+            <div id="boardBadge" class="hidden hud-pill bg-sky-100 border-sky-400 text-sky-700 rounded-full px-2.5 py-0.5 text-xs font-bold flex items-center gap-1">
+                <span>🛹</span><span id="boardTimer">0วิ</span>
+            </div>
+            <div id="magnetBadge" class="hidden hud-pill bg-purple-100 border-purple-400 text-purple-700 rounded-full px-2.5 py-0.5 text-xs font-bold flex items-center gap-1">
+                <span>🧲</span><span id="magnetTimer">0วิ</span>
+            </div>
+            <div id="sneakersBadge" class="hidden hud-pill bg-emerald-100 border-emerald-400 text-emerald-700 rounded-full px-2.5 py-0.5 text-xs font-bold flex items-center gap-1">
+                <span>👟</span><span id="sneakersTimer">0วิ</span>
+            </div>
+            <div id="jetpackBadge" class="hidden hud-pill bg-amber-100 border-amber-400 text-amber-700 rounded-full px-2.5 py-0.5 text-xs font-bold flex items-center gap-1">
+                <span>🚀</span><span id="jetpackTimer">0วิ</span>
+            </div>
+            <div id="x2Badge" class="hidden hud-pill bg-yellow-100 border-yellow-500 text-yellow-700 rounded-full px-2.5 py-0.5 text-xs font-bold flex items-center gap-1">
+                <span>⭐ x2</span><span id="x2Timer">0วิ</span>
+            </div>
+        </div>
+
+        <!-- ขวา: ระดับความเร็ว และ ปุ่มหยุด/เสียง -->
+        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <div class="hud-pill rounded-full px-2.5 sm:px-3 py-1 flex items-center gap-1 text-pink-600 font-bold text-xs sm:text-sm">
+                <span id="levelBadge" class="bg-pink-500 text-white px-2 py-0.5 rounded-full text-xs">LV.1</span>
+                <span id="speedDisplay" class="hidden sm:inline">x1.0</span>
+            </div>
+            <button id="pauseBtn" class="hud-pill rounded-full w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-base sm:text-lg hover:bg-pink-50 active:scale-95 transition cursor-pointer" title="พักเกม">
+                ⏸️
+            </button>
+            <button id="muteBtn" class="hud-pill rounded-full w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-base sm:text-lg hover:bg-pink-50 active:scale-95 transition cursor-pointer" title="เปิด/ปิดเสียง">
+                🔊
+            </button>
+        </div>
+    </div>
+
+    <!-- แจ้งเตือนมือเชือดอยู่ใกล้มาก -->
+    <div id="dangerAlert" class="hidden fixed top-24 sm:top-24 left-1/2 -translate-x-1/2 z-20 hud-pill bg-red-100 border-red-500 text-red-600 font-bold px-4 py-1 rounded-full text-xs sm:text-sm danger-warning pointer-events-none whitespace-nowrap">
+        ⚠️ ระวัง! ลุงมือเชือดอยู่ใกล้มาก!
+    </div>
+
+    <!-- ป๊อปอัปแจ้งเตือน (Toast) -->
+    <div id="levelUpToast" class="hidden fixed top-28 sm:top-32 left-1/2 z-20 hud-pill bg-amber-100 border-amber-400 text-pink-600 font-bold px-5 py-1.5 rounded-full text-sm sm:text-lg shadow-lg pointer-events-none whitespace-nowrap">
+        🚀 เร็วขึ้นอีกนิด! LV.2
+    </div>
+
+    <!-- หน้าจอพักเกม (Pause Overlay) -->
+    <div id="pauseScreen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-pink-900/25 backdrop-blur-sm">
+        <div class="pastel-card rounded-3xl p-6 sm:p-8 max-w-xs w-full text-center">
+            <h2 class="text-2xl sm:text-3xl font-bold text-pink-600 mb-5">พักเกม ⏸️</h2>
+            <div class="space-y-3">
+                <button id="resumeBtn" class="btn-pink w-full py-3 rounded-2xl text-white font-bold text-lg cursor-pointer">
+                    เล่นต่อ ▶️
+                </button>
+                <button id="restartFromPauseBtn" class="w-full py-2.5 rounded-2xl bg-white border-2 border-pink-300 text-pink-600 font-bold hover:bg-pink-50 active:scale-95 transition cursor-pointer">
+                    เริ่มใหม่ 🔄
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. ปุ่มควบคุมบนหน้าจอ + ปุ่ม Hoverboard -->
+    <div id="mobileControls" class="hidden fixed inset-x-0 bottom-4 sm:bottom-5 z-20 px-4 sm:px-8 flex items-end justify-between pointer-events-none">
+        <!-- ซ้าย / ขวา -->
+        <div class="flex gap-2.5 sm:gap-3 pointer-events-auto">
+            <button id="btnLeft" class="ctrl-btn w-13 h-13 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-2xl font-bold text-pink-600 cursor-pointer p-3" aria-label="เลี้ยวซ้าย">⬅️</button>
+            <button id="btnRight" class="ctrl-btn w-13 h-13 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-2xl font-bold text-pink-600 cursor-pointer p-3" aria-label="เลี้ยวขวา">➡️</button>
+        </div>
+
+        <!-- กลาง: ปุ่มเรียก Hoverboard -->
+        <div class="pointer-events-auto mb-1">
+            <button id="btnBoard" class="board-btn px-4 py-2.5 rounded-2xl flex items-center gap-1.5 text-white font-bold text-sm sm:text-base cursor-pointer" title="เปิดใช้ Hoverboard (E / Shift / Space x2)">
+                <span class="text-lg">🛹</span>
+                <span id="boardCount">3</span>
+            </button>
+        </div>
+
+        <!-- กลิ้ง / กระโดด -->
+        <div class="flex gap-2.5 sm:gap-3 pointer-events-auto">
+            <button id="btnDown" class="ctrl-btn w-13 h-13 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-2xl font-bold text-pink-600 cursor-pointer p-3" aria-label="กลิ้งลอด">⬇️</button>
+            <button id="btnUp" class="ctrl-btn w-13 h-13 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-2xl font-bold text-pink-600 cursor-pointer p-3" aria-label="กระโดด">⬆️</button>
+        </div>
+    </div>
+
+    <!-- 5. หน้าจอจบเกม (Game Over Screen Overlay) -->
+    <div id="gameOverScreen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-pink-950/35 backdrop-blur-sm">
+        <div class="pastel-card rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center">
+            <div class="text-5xl mb-2">🥩🐷</div>
+            <h2 class="text-3xl font-bold text-rose-600 mb-1">โดนจับได้แล้ว!</h2>
+            <p class="text-pink-500 font-medium text-sm mb-5">เก่งมากเลย! ลองอีกครั้งเพื่อทำลายสถิตินะ</p>
+
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <div class="bg-pink-50 border-2 border-pink-200 rounded-2xl p-3">
+                    <div class="text-xs text-pink-500 font-semibold">คะแนนรอบนี้</div>
+                    <div id="finalScore" class="text-2xl font-bold text-pink-700">0</div>
+                </div>
+                <div class="bg-orange-50 border-2 border-orange-200 rounded-2xl p-3">
+                    <div class="text-xs text-orange-500 font-semibold">แครอทที่เก็บได้</div>
+                    <div id="finalCarrots" class="text-2xl font-bold text-orange-600">0</div>
+                </div>
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3">
+                    <div class="text-xs text-amber-600 font-semibold">คะแนนสูงสุด</div>
+                    <div id="finalHighScore" class="text-2xl font-bold text-amber-700">0</div>
+                </div>
+                <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-3">
+                    <div class="text-xs text-purple-500 font-semibold">ระดับความเร็ว</div>
+                    <div id="finalLevel" class="text-2xl font-bold text-purple-700">LV.1</div>
+                </div>
+            </div>
+
+            <button id="playAgainBtn" class="btn-pink w-full py-3.5 rounded-2xl text-white font-bold text-xl cursor-pointer">
+                เล่นอีกครั้ง 🔄
+            </button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // ===== DOM References =====
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const startScreen = document.getElementById('startScreen');
+            const hud = document.getElementById('hud');
+            const pauseScreen = document.getElementById('pauseScreen');
+            const gameOverScreen = document.getElementById('gameOverScreen');
+            const mobileControls = document.getElementById('mobileControls');
+
+            const startBtn = document.getElementById('startBtn');
+            const playAgainBtn = document.getElementById('playAgainBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const resumeBtn = document.getElementById('resumeBtn');
+            const restartFromPauseBtn = document.getElementById('restartFromPauseBtn');
+            const muteBtn = document.getElementById('muteBtn');
+
+            const btnLeft = document.getElementById('btnLeft');
+            const btnRight = document.getElementById('btnRight');
+            const btnUp = document.getElementById('btnUp');
+            const btnDown = document.getElementById('btnDown');
+            const btnBoard = document.getElementById('btnBoard');
+            const boardCountEl = document.getElementById('boardCount');
+
+            const startHighScoreEl = document.getElementById('startHighScore');
+            const startTotalCarrotsEl = document.getElementById('startTotalCarrots');
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            const carrotDisplay = document.getElementById('carrotDisplay');
+            const comboBadge = document.getElementById('comboBadge');
+            const hudHighScore = document.getElementById('hudHighScore');
+            const levelBadge = document.getElementById('levelBadge');
+            const speedDisplay = document.getElementById('speedDisplay');
+            const dangerAlert = document.getElementById('dangerAlert');
+            const levelUpToast = document.getElementById('levelUpToast');
+
+            const powerupHud = document.getElementById('powerupHud');
+            const boardBadge = document.getElementById('boardBadge');
+            const boardTimerEl = document.getElementById('boardTimer');
+            const magnetBadge = document.getElementById('magnetBadge');
+            const magnetTimerEl = document.getElementById('magnetTimer');
+            const sneakersBadge = document.getElementById('sneakersBadge');
+            const sneakersTimerEl = document.getElementById('sneakersTimer');
+            const jetpackBadge = document.getElementById('jetpackBadge');
+            const jetpackTimerEl = document.getElementById('jetpackTimer');
+            const x2Badge = document.getElementById('x2Badge');
+            const x2TimerEl = document.getElementById('x2Timer');
+
+            const finalScoreEl = document.getElementById('finalScore');
+            const finalCarrotsEl = document.getElementById('finalCarrots');
+            const finalHighScoreEl = document.getElementById('finalHighScore');
+            const finalLevelEl = document.getElementById('finalLevel');
+
+            // ===== Web Audio API Sound Engine =====
+            const sound = {
+                ctx: null,
+                muted: false,
+                init() {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume().catch(() => {});
+                    }
+                },
+                playTone(freq, endFreq, duration, type = 'sine', volume = 0.13) {
+                    if (this.muted || !this.ctx) return;
+                    try {
+                        const now = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = type;
+                        osc.frequency.setValueAtTime(freq, now);
+                        osc.frequency.exponentialRampToValueAtTime(Math.max(endFreq, 20), now + duration);
+                        gain.gain.setValueAtTime(volume, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + duration);
+                    } catch (e) {}
+                },
+                playLane() { this.playTone(420, 540, 0.06, 'sine', 0.08); },
+                playCarrot(combo = 1) {
+                    const pitchBoost = Math.min(combo, 12) * 35;
+                    this.playTone(680 + pitchBoost, 1080 + pitchBoost, 0.11, 'sine', 0.13);
+                },
+                playPowerup() {
+                    if (this.muted || !this.ctx) return;
+                    this.playTone(580, 880, 0.12, 'triangle', 0.14);
+                    setTimeout(() => this.playTone(880, 1320, 0.2, 'sine', 0.14), 90);
+                },
+                playBoard() {
+                    this.playTone(320, 880, 0.18, 'triangle', 0.15);
+                    setTimeout(() => this.playTone(660, 1120, 0.15, 'sine', 0.12), 110);
+                },
+                playJump(superJump = false) {
+                    this.playTone(superJump ? 340 : 280, superJump ? 860 : 620, superJump ? 0.22 : 0.16, 'triangle', 0.15);
+                },
+                playSlide() { this.playTone(320, 120, 0.15, 'sine', 0.12); },
+                playBump() { this.playTone(155, 52, 0.26, 'sawtooth', 0.18); },
+                playBoardBreak() { this.playTone(600, 160, 0.26, 'triangle', 0.18); },
+                playLevelUp() {
+                    if (this.muted || !this.ctx) return;
+                    this.playTone(523, 523, 0.09, 'triangle', 0.12);
+                    setTimeout(() => this.playTone(659, 659, 0.09, 'triangle', 0.12), 90);
+                    setTimeout(() => this.playTone(784, 1046, 0.22, 'triangle', 0.14), 180);
+                },
+                playGameOver() {
+                    if (this.muted || !this.ctx) return;
+                    this.playTone(320, 220, 0.18, 'sawtooth', 0.14);
+                    setTimeout(() => this.playTone(220, 100, 0.35, 'sawtooth', 0.15), 180);
+                }
+            };
+
+            // ===== LocalStorage Saving =====
+            const STORAGE_HIGH = 'piggy_dash_subway_high_v1';
+            const STORAGE_CARROTS = 'piggy_dash_subway_carrots_v1';
+            let highScore = 0;
+            let totalCarrots = 0;
+            try {
+                highScore = parseInt(localStorage.getItem(STORAGE_HIGH) || '0', 10) || 0;
+                totalCarrots = parseInt(localStorage.getItem(STORAGE_CARROTS) || '0', 10) || 0;
+            } catch (e) {}
+            startHighScoreEl.textContent = highScore;
+            startTotalCarrotsEl.textContent = totalCarrots;
+            hudHighScore.textContent = highScore;
+
+            // ===== Canvas Dimensions =====
+            let width = window.innerWidth;
+            let height = window.innerHeight;
+            let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            function resizeCanvas() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                canvas.style.width = width + 'px';
+                canvas.style.height = height + 'px';
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            // ===== Game Constants & State =====
+            let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover'
+            let score = 0;
+            let carrots = 0;
+            let combo = 0;
+            let comboTimer = 0;
+            let distance = 0;
+            let animationTime = 0;
+            let shakeTime = 0;
+
+            const BASE_SPEED = 0.0068;
+            const MAX_SPEED_MULTIPLIER = 2.15;
+            const DISTANCE_PER_LEVEL = 22;
+            let speedMultiplier = 1.0;
+            let speedLevel = 1;
+            let gameSpeed = BASE_SPEED;
+            let lastSpawnZ = 0;
+            let roadScroll = 0;
+
+            // ฟิสิกส์การกระโดด & ความสูงหลังคารถราง
+            const ROOF_HEIGHT = 82;
+            const JETPACK_HEIGHT = 178;
+            const JUMP_VELOCITY = 590;
+            const SUPER_JUMP_VELOCITY = 820;
+            const GRAVITY = 1580;
+            const FAST_FALL_VEL = -760;
+
+            let lastSpaceTime = 0;
+
+            const player = {
+                lane: 0,
+                visualLane: 0,
+                y: 0,
+                vy: 0,
+                groundY: 0,          // 0 = พื้นราง, ROOF_HEIGHT = บนหลังคารถราง
+                isJumping: false,
+                isSliding: false,
+                slideTimer: 0,
+                invulnTimer: 0,
+                boards: 3,           // จำนวน Hoverboard ที่เหลือ
+                boardTimer: 0,       // เวลา Hoverboard กำลังทำงาน
+                magnetTimer: 0,      // แม่เหล็กดูดแครอท
+                sneakersTimer: 0,    // รองเท้ากระโดดสูง
+                jetpackTimer: 0,     // เจ็ทแพ็กสายรุ้ง
+                x2Timer: 0           // คะแนน x2
+            };
+
+            const butcher = {
+                dangerLevel: 0,
+                dangerTimer: 0,
+                visualZ: -0.22
+            };
+
+            // อ็อบเจ็กต์ในฉาก
+            let entities = [];
+            let carts = [];        // รถรางฟาร์มสีชมพู (มีทั้งแบบมีทางลาดและไม่มีทางลาด)
+            let particles = [];
+            let popups = [];       // ข้อความคะแนนลอย (+10, x2, BOARD!)
+            let speedLines = [];
+            let clouds = [];
+            let trees = [];
+            let petals = [];
+
+            function initScenery() {
+                clouds = [];
+                for (let i = 0; i < 6; i++) {
+                    clouds.push({
+                        x: Math.random() * 1.2 - 0.1,
+                        y: 0.05 + Math.random() * 0.18,
+                        scale: 0.6 + Math.random() * 0.75,
+                        speed: 0.008 + Math.random() * 0.012
+                    });
+                }
+                trees = [];
+                for (let i = 0; i < 14; i++) {
+                    const z = i / 14;
+                    trees.push({ side: -1, z, house: i % 3 === 0 });
+                    trees.push({ side: 1, z, house: i % 3 === 1 });
+                }
+                petals = [];
+                for (let i = 0; i < 26; i++) {
+                    petals.push({
+                        x: Math.random(),
+                        y: Math.random(),
+                        r: 3 + Math.random() * 3.5,
+                        vx: -0.025 - Math.random() * 0.03,
+                        vy: 0.04 + Math.random() * 0.05,
+                        rot: Math.random() * Math.PI * 2
+                    });
+                }
+                speedLines = [];
+                for (let i = 0; i < 16; i++) {
+                    speedLines.push({
+                        x: Math.random() < 0.5 ? Math.random() * 0.16 : 0.84 + Math.random() * 0.16,
+                        y: Math.random(),
+                        len: 40 + Math.random() * 60,
+                        speed: 1.5 + Math.random() * 1.5
+                    });
+                }
+            }
+            initScenery();
+
+            // ===== 2.5D Perspective Projection Helper =====
+            function project(lane, z) {
+                const horizonY = height * 0.29, playerY = height * 0.80;
+                // เปอร์สเปกทีฟจริง: ยิ่งไกลยิ่งเล็ก 1/ระยะ
+                const k = z >= 0 ? 1 / (1 + 4 * z) : 1 - z * 2;
+                const half = Math.min(width * 0.45, 360);
+                const unit = Math.min(1.15, (half * 2 / 3) / 125);
+                return { x: width / 2 + lane * (half * 2 / 3) * k, y: horizonY + (playerY - horizonY) * k,
+                         scale: k * unit, unit, roadHalfW: half * k, laneWidth: (half * 2 / 3) * k, p: k };
+            }
+
+            // ===== Toast & Popups =====
+            function showToast(text) {
+                levelUpToast.textContent = text;
+                levelUpToast.classList.remove('hidden', 'toast-anim');
+                void levelUpToast.offsetWidth;
+                levelUpToast.classList.add('toast-anim');
+            }
+
+            function addPopup(x, y, text, color = '#ec4899') {
+                popups.push({ x, y, text, color, life: 1.0, vy: -55 });
+            }
+
+            function spawnParticles(x, y, color, count = 8) {
+                const softCount = Math.min(count, 6);
+                for (let i = 0; i < softCount; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 1.1 + Math.random() * 2.4;
+                    particles.push({
+                        x, y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 1.2,
+                        life: 0.9,
+                        size: 2.5 + Math.random() * 3,
+                        color
+                    });
+                }
+            }
+
+            // ===== Spawning System (Subway Trains + Ramps + Power-ups + Carrots) =====
+            function spawnWave() {
+                // ถ้ากำลังบินเจ็ทแพ็ก ให้เสกเฉพาะแถวแครอทลอยฟ้า
+                if (player.jetpackTimer > 0.8) {
+                    const skyLane = Math.floor(Math.random() * 3) - 1;
+                    for (let i = 0; i < 5; i++) {
+                        entities.push({
+                            type: 'carrot',
+                            lane: skyLane,
+                            z: 0.96 + i * 0.06,
+                            yOffset: JETPACK_HEIGHT,
+                            collected: false,
+                            bobOffset: i * 0.6
+                        });
+                    }
+                    return;
+                }
+
+                const lanes = [-1, 0, 1];
+                const shuffled = lanes.slice().sort(() => Math.random() - 0.5);
+
+                // โอกาสปล่อยรถรางฟาร์มสีชมพู (Cart)
+                const spawnCartChance = 0.42;
+                if (Math.random() < spawnCartChance && carts.length < 3) {
+                    const cartLane = shuffled[0];
+                    const hasRamp = Math.random() < 0.62;
+                    const cartLen = 0.34;
+                    carts.push({
+                        lane: cartLane,
+                        zStart: 1.0,              // ด้านหน้าใกล้ผู้เล่น
+                        zEnd: 1.0 + cartLen,      // ด้านหลังไกลออกไป
+                        hasRamp: hasRamp,
+                        rampLen: 0.14,
+                        hit: false,
+                        color: Math.random() < 0.5 ? '#ff85b3' : '#f472b6'
+                    });
+
+                    // วางแครอทเรียงเป็นแถวบนหลังคารถราง!
+                    const roofCarrots = 4;
+                    for (let i = 0; i < roofCarrots; i++) {
+                        entities.push({
+                            type: 'carrot',
+                            lane: cartLane,
+                            z: 1.04 + (i / roofCarrots) * (cartLen - 0.04),
+                            yOffset: ROOF_HEIGHT + 12,
+                            collected: false,
+                            bobOffset: i * 0.5
+                        });
+                    }
+
+                    // วางไอเทมหรือสิ่งกีดขวางในอีกเลน
+                    const freeLane = shuffled[1];
+                    if (Math.random() < 0.7) {
+                        const obsType = Math.random() < 0.5 ? 'fence' : 'sign';
+                        entities.push({ type: obsType, lane: shuffled[2], z: 1.05, hit: false });
+                    }
+                    spawnCollectibleLine(freeLane, 1.0);
+                } else {
+                    // เวฟปกติ: รั้ว / ถัง / ป้ายสูง / กองฟาง
+                    const obsCount = Math.random() < (0.35 + speedLevel * 0.04) ? 2 : 1;
+                    const blocked = shuffled.slice(0, obsCount);
+                    const freeLane = shuffled[obsCount] !== undefined ? shuffled[obsCount] : 0;
+                    const obsTypes = ['fence', 'barrel', 'sign', 'hay'];
+                    blocked.forEach(lane => {
+                        const type = obsTypes[Math.floor(Math.random() * obsTypes.length)];
+                        entities.push({ type, lane, z: 1.02, hit: false });
+                    });
+                    spawnCollectibleLine(freeLane, 0.98);
+                }
+            }
+
+            function spawnCollectibleLine(lane, startZ) {
+                const roll = Math.random();
+                if (roll < 0.07) {
+                    entities.push({ type: 'jetpack', lane, z: startZ, yOffset: 0, collected: false, bobOffset: Math.random() * 6 });
+                } else if (roll < 0.14) {
+                    entities.push({ type: 'magnet', lane, z: startZ, yOffset: 0, collected: false, bobOffset: Math.random() * 6 });
+                } else if (roll < 0.21) {
+                    entities.push({ type: 'sneakers', lane, z: startZ, yOffset: 0, collected: false, bobOffset: Math.random() * 6 });
+                } else if (roll < 0.27) {
+                    entities.push({ type: 'x2', lane, z: startZ, yOffset: 0, collected: false, bobOffset: Math.random() * 6 });
+                } else {
+                    const count = 4;
+                    for (let i = 0; i < count; i++) {
+                        entities.push({
+                            type: 'carrot',
+                            lane,
+                            z: startZ + i * 0.062,
+                            yOffset: 0,
+                            collected: false,
+                            bobOffset: i * 0.65
+                        });
+                    }
+                }
+            }
+
+            // ===== Controls =====
+            function focusGame() {
+                try {
+                    window.focus();
+                    canvas.focus({ preventScroll: true });
+                } catch (e) {}
+            }
+
+            function moveLeft() {
+                player.prevLane = player.lane;
+                if (gameState !== 'playing') return;
+                if (player.lane > -1) {
+                    player.lane--;
+                    sound.playLane();
+                }
+            }
+
+            function moveRight() {
+                player.prevLane = player.lane;
+                if (gameState !== 'playing') return;
+                if (player.lane < 1) {
+                    player.lane++;
+                    sound.playLane();
+                }
+            }
+
+            function activateHoverboard() {
+                if (gameState !== 'playing') return;
+                if (player.boards > 0 && player.boardTimer <= 0 && player.jetpackTimer <= 0) {
+                    player.boards--;
+                    player.boardTimer = 10.0;
+                    sound.playBoard();
+                    const pos = project(player.visualLane, 0);
+                    spawnParticles(pos.x, pos.y - player.y * pos.unit, '#38bdf8', 16);
+                    addPopup(pos.x, pos.y - player.y * pos.unit - 110, '🛹 PIGGY BOARD!', '#0284c7');
+                    updateHUD();
+                }
+            }
+
+            function doJump() {
+                if (gameState !== 'playing') return;
+                if (player.jetpackTimer > 0) return;
+                if (!player.isJumping || player.y <= player.groundY + 8) {
+                    player.isSliding = false;
+                    player.slideTimer = 0;
+                    player.isJumping = true;
+                    player.y = Math.max(player.y, player.groundY + 1);
+                    const isSuper = player.sneakersTimer > 0;
+                    player.vy = isSuper ? SUPER_JUMP_VELOCITY : JUMP_VELOCITY;
+                    sound.playJump(isSuper);
+                    const pos = project(player.visualLane, 0);
+                    spawnParticles(pos.x, pos.y - player.groundY * pos.unit, isSuper ? '#34d399' : '#fbcfe8', 7);
+                }
+            }
+
+            function doSlide() {
+                if (gameState !== 'playing') return;
+                if (player.jetpackTimer > 0) return;
+                if (player.isJumping && player.y > player.groundY) {
+                    player.vy = Math.min(player.vy, FAST_FALL_VEL);
+                }
+                player.isSliding = true;
+                player.slideTimer = 0.62;
+                sound.playSlide();
+            }
+
+            window.addEventListener('keydown', (e) => {
+                const code = e.code;
+                const key = e.key;
+                const isNav =
+                    code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight' || code === 'Space' ||
+                    key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight' || key === ' ';
+                if (isNav) e.preventDefault();
+                if (e.repeat) return;
+
+                if (gameState === 'menu' && (code === 'Enter' || code === 'Space' || key === 'Enter' || key === ' ')) {
+                    startGame();
+                    return;
+                }
+                if (gameState === 'gameover' && (code === 'Enter' || code === 'Space' || key === 'Enter' || key === ' ')) {
+                    startGame();
+                    return;
+                }
+                if (code === 'Escape' || code === 'KeyP' || key === 'p' || key === 'P') {
+                    if (gameState === 'playing' || gameState === 'paused') togglePause();
+                    return;
+                }
+
+                if (code === 'ArrowLeft' || code === 'KeyA' || key === 'a' || key === 'A') {
+                    moveLeft();
+                } else if (code === 'ArrowRight' || code === 'KeyD' || key === 'd' || key === 'D') {
+                    moveRight();
+                } else if (code === 'ArrowUp' || code === 'KeyW' || key === 'w' || key === 'W') {
+                    doJump();
+                } else if (code === 'Space' || key === ' ') {
+                    const now = performance.now();
+                    if (now - lastSpaceTime < 280) {
+                        activateHoverboard();
+                        lastSpaceTime = 0;
+                    } else {
+                        doJump();
+                        lastSpaceTime = now;
+                    }
+                } else if (code === 'ArrowDown' || code === 'KeyS' || key === 's' || key === 'S') {
+                    doSlide();
+                } else if (code === 'KeyE' || code === 'ShiftLeft' || code === 'ShiftRight' || key === 'e' || key === 'E') {
+                    activateHoverboard();
+                }
+            }, { passive: false });
+
+            canvas.addEventListener('mousedown', () => focusGame());
+
+            // Touch Swipe Support
+            let touchStartX = 0, touchStartY = 0, swipeHandled = false;
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                    swipeHandled = false;
+                }
+            }, { passive: true });
+            canvas.addEventListener('touchmove', (e) => {
+                if (gameState !== 'playing' || swipeHandled || e.touches.length !== 1) return;
+                const dx = e.touches[0].clientX - touchStartX;
+                const dy = e.touches[0].clientY - touchStartY;
+                if (Math.max(Math.abs(dx), Math.abs(dy)) >= 26) {
+                    swipeHandled = true;
+                    if (Math.abs(dx) > Math.abs(dy)) {
+                        if (dx > 0) moveRight(); else moveLeft();
+                    } else {
+                        if (dy < 0) doJump(); else doSlide();
+                    }
+                }
+            }, { passive: true });
+
+            function bindControlButton(btn, action) {
+                btn.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    sound.init();
+                    focusGame();
+                    action();
+                });
+            }
+            bindControlButton(btnLeft, moveLeft);
+            bindControlButton(btnRight, moveRight);
+            bindControlButton(btnUp, doJump);
+            bindControlButton(btnDown, doSlide);
+            bindControlButton(btnBoard, activateHoverboard);
+
+            startBtn.addEventListener('click', startGame);
+            playAgainBtn.addEventListener('click', startGame);
+            pauseBtn.addEventListener('click', () => { togglePause(); focusGame(); });
+            resumeBtn.addEventListener('click', () => { togglePause(); focusGame(); });
+            restartFromPauseBtn.addEventListener('click', startGame);
+            muteBtn.addEventListener('click', () => {
+                sound.muted = !sound.muted;
+                muteBtn.textContent = sound.muted ? '🔇' : '🔊';
+                focusGame();
+            });
+
+            // ===== Game Lifecycle =====
+            function startGame() {
+                sound.init();
+                focusGame();
+                gameState = 'playing';
+                score = 0;
+                carrots = 0;
+                combo = 0;
+                comboTimer = 0;
+                distance = 0;
+                speedLevel = 1;
+                speedMultiplier = 1.0;
+                gameSpeed = BASE_SPEED;
+                lastSpawnZ = 0;
+                shakeTime = 0;
+
+                player.lane = 0;
+                player.visualLane = 0;
+                player.y = 0;
+                player.vy = 0;
+                player.groundY = 0;
+                player.isJumping = false;
+                player.isSliding = false;
+                player.slideTimer = 0;
+                player.invulnTimer = 0;
+                player.boards = 3;
+                player.boardTimer = 0;
+                player.magnetTimer = 0;
+                player.sneakersTimer = 0;
+                player.jetpackTimer = 0;
+                player.x2Timer = 0;
+
+                butcher.dangerLevel = 0;
+                butcher.dangerTimer = 0;
+                butcher.visualZ = -0.22;
+
+                entities = [];
+                carts = [];
+                particles = [];
+                popups = [];
+
+                startScreen.classList.add('hidden');
+                pauseScreen.classList.add('hidden');
+                gameOverScreen.classList.add('hidden');
+                hud.classList.remove('hidden');
+                mobileControls.classList.remove('hidden');
+                dangerAlert.classList.add('hidden');
+                levelUpToast.classList.add('hidden');
+
+                updateHUD();
+            }
+
+            function togglePause() {
+                if (gameState === 'playing') {
+                    gameState = 'paused';
+                    pauseScreen.classList.remove('hidden');
+                    pauseBtn.textContent = '▶️';
+                } else if (gameState === 'paused') {
+                    gameState = 'playing';
+                    pauseScreen.classList.add('hidden');
+                    pauseBtn.textContent = '⏸️';
+                    lastTime = performance.now();
+                }
+            }
+
+            function triggerGameOver() {
+                gameState = 'gameover';
+                sound.playGameOver();
+                const finalScoreVal = Math.floor(score);
+                totalCarrots += carrots;
+                if (finalScoreVal > highScore) highScore = finalScoreVal;
+                try {
+                    localStorage.setItem(STORAGE_HIGH, String(highScore));
+                    localStorage.setItem(STORAGE_CARROTS, String(totalCarrots));
+                } catch (e) {}
+
+                startHighScoreEl.textContent = highScore;
+                startTotalCarrotsEl.textContent = totalCarrots;
+                hudHighScore.textContent = highScore;
+
+                finalScoreEl.textContent = finalScoreVal;
+                finalCarrotsEl.textContent = carrots;
+                finalHighScoreEl.textContent = highScore;
+                finalLevelEl.textContent = `LV.${speedLevel}`;
+
+                dangerAlert.classList.add('hidden');
+                mobileControls.classList.add('hidden');
+                gameOverScreen.classList.remove('hidden');
+            }
+
+            function updateHUD() {
+                scoreDisplay.textContent = String(Math.floor(score)).padStart(6, '0');
+                carrotDisplay.textContent = carrots;
+                boardCountEl.textContent = player.boards;
+                levelBadge.textContent = `LV.${speedLevel}`;
+                speedDisplay.textContent = `x${speedMultiplier.toFixed(1)}`;
+
+                if (combo >= 2) {
+                    comboBadge.classList.remove('hidden');
+                    comboBadge.textContent = `🔥 x${Math.min(combo, 10)}`;
+                } else {
+                    comboBadge.classList.add('hidden');
+                }
+
+                const anyPower = player.boardTimer > 0 || player.magnetTimer > 0 || player.sneakersTimer > 0 || player.jetpackTimer > 0 || player.x2Timer > 0;
+                powerupHud.classList.toggle('hidden', !anyPower);
+
+                boardBadge.classList.toggle('hidden', player.boardTimer <= 0);
+                if (player.boardTimer > 0) boardTimerEl.textContent = `${Math.ceil(player.boardTimer)}วิ`;
+
+                magnetBadge.classList.toggle('hidden', player.magnetTimer <= 0);
+                if (player.magnetTimer > 0) magnetTimerEl.textContent = `${Math.ceil(player.magnetTimer)}วิ`;
+
+                sneakersBadge.classList.toggle('hidden', player.sneakersTimer <= 0);
+                if (player.sneakersTimer > 0) sneakersTimerEl.textContent = `${Math.ceil(player.sneakersTimer)}วิ`;
+
+                jetpackBadge.classList.toggle('hidden', player.jetpackTimer <= 0);
+                if (player.jetpackTimer > 0) jetpackTimerEl.textContent = `${Math.ceil(player.jetpackTimer)}วิ`;
+
+                x2Badge.classList.toggle('hidden', player.x2Timer <= 0);
+                if (player.x2Timer > 0) x2TimerEl.textContent = `${Math.ceil(player.x2Timer)}วิ`;
+            }
+
+            function handleObstacleHit() {
+                if (player.jetpackTimer > 0) return;
+
+                // ถ้าเปิด Hoverboard อยู่ จะดูดซับการชน 1 ครั้ง!
+                if (player.boardTimer > 0) {
+                    player.boardTimer = 0;
+                    player.invulnTimer = 1.2;
+                    shakeTime = 0.25;
+                    sound.playBoardBreak();
+                    const pos = project(player.visualLane, 0);
+                    spawnParticles(pos.x, pos.y - player.y * pos.unit - 40, '#38bdf8', 22);
+                    addPopup(pos.x, pos.y - player.y * pos.unit - 100, '💥 บอร์ดกันให้!', '#0284c7');
+                    return;
+                }
+
+                sound.playBump();
+                shakeTime = 0.3;
+                player.invulnTimer = 1.0;
+                combo = 0;
+                if (butcher.dangerLevel === 0) {
+                    butcher.dangerLevel = 1;
+                    butcher.dangerTimer = 8.0;
+                    dangerAlert.classList.remove('hidden');
+                    const pos = project(player.visualLane, 0);
+                    addPopup(pos.x, pos.y - player.y * pos.unit - 100, 'โอ๊ย! ระวัง!', '#ef4444');
+                } else {
+                    triggerGameOver();
+                }
+            }
+
+            // ===== Update Logic =====
+            function update(dt) {
+                animationTime += dt;
+
+                clouds.forEach(c => {
+                    c.x += c.speed * dt;
+                    if (c.x > 1.25) c.x = -0.25;
+                });
+                petals.forEach(p => {
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.rot += dt * 1.6;
+                    if (p.y > 1.05 || p.x < -0.05) {
+                        p.x = Math.random() * 1.2;
+                        p.y = -0.05;
+                    }
+                });
+                speedLines.forEach(l => {
+                    l.y += l.speed * dt * (player.jetpackTimer > 0 ? 1.8 : 1.0);
+                    if (l.y > 1.1) l.y = -0.1;
+                });
+
+                if (gameState !== 'playing') {
+                    if (gameState === 'menu') {
+                        roadScroll = (roadScroll + 0.0028) % 1;
+                        trees.forEach(t => {
+                            t.z -= 0.0028;
+                            if (t.z < -0.05) t.z += 1.05;
+                        });
+                    }
+                    return;
+                }
+
+                // Speed progression
+                distance += gameSpeed * 12;
+                const newLevel = 1 + Math.floor(distance / DISTANCE_PER_LEVEL);
+                if (newLevel > speedLevel) {
+                    speedLevel = newLevel;
+                    if (speedMultiplier < MAX_SPEED_MULTIPLIER) {
+                        sound.playLevelUp();
+                        showToast(`🚀 เร็วขึ้นอีกนิด! LV.${speedLevel}`);
+                    }
+                }
+                const targetMultiplier = Math.min(1.0 + (distance / (DISTANCE_PER_LEVEL * 9)) * (MAX_SPEED_MULTIPLIER - 1.0), MAX_SPEED_MULTIPLIER);
+                speedMultiplier += (targetMultiplier - speedMultiplier) * 0.05;
+                const jetpackBoost = player.jetpackTimer > 0 ? 1.55 : 1.0;
+                gameSpeed = BASE_SPEED * speedMultiplier * jetpackBoost;
+
+                const scoreMult = (player.x2Timer > 0 ? 2 : 1);
+                score += gameSpeed * 145 * scoreMult;
+                roadScroll = (roadScroll + gameSpeed) % 1;
+
+                trees.forEach(t => {
+                    t.z -= gameSpeed;
+                    if (t.z < -0.06) t.z += 1.06;
+                });
+
+                // Combo decay
+                if (comboTimer > 0) {
+                    comboTimer -= dt;
+                    if (comboTimer <= 0) combo = 0;
+                }
+
+                // Smooth lane switch
+                player.visualLane += (player.lane - player.visualLane) * Math.min(1, dt * 15);
+
+                // Powerup timers
+                if (player.invulnTimer > 0) player.invulnTimer -= dt;
+                if (player.boardTimer > 0) player.boardTimer -= dt;
+                if (player.magnetTimer > 0) player.magnetTimer -= dt;
+                if (player.sneakersTimer > 0) player.sneakersTimer -= dt;
+                if (player.x2Timer > 0) player.x2Timer -= dt;
+                if (player.jetpackTimer > 0) player.jetpackTimer -= dt;
+                if (shakeTime > 0) shakeTime -= dt;
+
+                // Update Carts & Determine Rooftop / Ramp groundY
+                let newGroundY = 0;
+                for (let i = carts.length - 1; i >= 0; i--) {
+                    const c = carts[i];
+                    c.zStart -= gameSpeed;
+                    c.zEnd -= gameSpeed;
+
+                    const inLane = Math.abs(player.visualLane - c.lane) < 0.44;
+                    if (inLane && player.jetpackTimer <= 0) {
+                        if (c.hasRamp && c.zStart > 0.02 && c.zStart - c.rampLen <= 0.02) {
+                            const h = Math.min(1, (c.rampLen + 0.02 - c.zStart) / c.rampLen) * ROOF_HEIGHT;
+                            newGroundY = Math.max(newGroundY, h);
+                            player.groundY = Math.max(player.groundY, h);
+                            player.y = Math.max(player.y, h);
+                        } else if (c.zStart <= 0.03 && c.zEnd >= -0.02) {
+                            if (player.y >= ROOF_HEIGHT - 22) {
+                                newGroundY = ROOF_HEIGHT;
+                            } else if (!c.hit && player.invulnTimer <= 0) {
+                                if (c.zStart < -0.03 && player.prevLane !== undefined) player.lane = player.prevLane;
+                                else c.hit = true;
+                                handleObstacleHit();
+                            }
+                        }
+                    }
+
+                    if (c.zEnd < -0.18) {
+                        carts.splice(i, 1);
+                    }
+                }
+                const groundBlend = 1 - Math.exp(-dt * 18);
+                player.groundY += (newGroundY - player.groundY) * groundBlend;
+
+                // Jump / Jetpack physics
+                if (player.jetpackTimer > 0) {
+                    player.y += (JETPACK_HEIGHT - player.y) * (1 - Math.exp(-dt * 7.5));
+                    player.vy = 0;
+                    player.isJumping = false;
+                    player.isSliding = false;
+                } else if (player.isJumping || player.y > player.groundY + 0.5) {
+                    player.y += player.vy * dt;
+                    player.vy -= GRAVITY * dt;
+                    if (player.y <= player.groundY) {
+                        player.y = player.groundY;
+                        player.vy = 0;
+                        player.isJumping = false;
+                    }
+                } else {
+                    player.y = player.groundY;
+                }
+
+                // Slide timer
+                if (player.isSliding) {
+                    player.slideTimer -= dt;
+                    if (player.slideTimer <= 0) player.isSliding = false;
+                }
+
+                // Butcher chase distance
+                if (butcher.dangerLevel > 0) {
+                    butcher.dangerTimer -= dt;
+                    if (butcher.dangerTimer <= 0) {
+                        butcher.dangerLevel = 0;
+                        dangerAlert.classList.add('hidden');
+                    }
+                }
+                const targetButcherZ = butcher.dangerLevel > 0 ? -0.08 : -0.22;
+                butcher.visualZ += (targetButcherZ - butcher.visualZ) * (1 - Math.exp(-dt * 5.5));
+                lastSpawnZ += gameSpeed;
+                const spawnThreshold = player.jetpackTimer > 0 ? 0.36 : 0.44 + (speedMultiplier - 1.0) * 0.14;
+                if (lastSpawnZ > spawnThreshold) {
+                    spawnWave();
+                    lastSpawnZ = 0;
+                }
+
+                // Update entities & collisions
+                for (let i = entities.length - 1; i >= 0; i--) {
+                    const ent = entities[i];
+                    ent.z -= gameSpeed;
+
+                    if (ent.type === 'carrot' && !ent.collected && player.magnetTimer > 0 && ent.z > -0.02 && ent.z < 0.38) {
+                        ent.lane += (player.visualLane - ent.lane) * Math.min(1, dt * 13);
+                    }
+
+                    const isCollectible = ent.type === 'carrot' || ent.type === 'magnet' || ent.type === 'sneakers' || ent.type === 'jetpack' || ent.type === 'x2';
+                    const laneHit = Math.abs(player.visualLane - ent.lane) < (isCollectible ? 0.56 : 0.42);
+                    const yDiff = Math.abs(player.y - (ent.yOffset || 0));
+
+                    if (ent.z > -0.03 && ent.z < 0.085 && laneHit) {
+                        if (ent.type === 'carrot' && !ent.collected && (player.magnetTimer > 0 || yDiff < 75)) {
+                            ent.collected = true;
+                            carrots++;
+                            combo++;
+                            comboTimer = 2.6;
+                            const pts = 15 * Math.min(combo, 10) * (player.x2Timer > 0 ? 2 : 1);
+                            score += pts;
+                            sound.playCarrot(combo);
+                            const pos = project(ent.lane, Math.max(0, ent.z));
+                            spawnParticles(pos.x, pos.y - (ent.yOffset || 0) * pos.scale - 24 * pos.scale, '#fb923c', 6);
+                            if (combo >= 5 && combo % 5 === 0) {
+                                addPopup(pos.x, pos.y - (ent.yOffset || 0) * pos.scale - 50, `+${pts} 🔥`, '#ea580c');
+                            }
+                            // เก็บแครอทครบ 50 ชิ้น ได้รับ Hoverboard +1
+                            if (carrots % 50 === 0) {
+                                player.boards++;
+                                showToast('🎁 แครอทครบ 50! ได้ Hoverboard +1');
+                            }
+                        } else if (ent.type === 'magnet' && !ent.collected) {
+                            ent.collected = true;
+                            player.magnetTimer = 9.0;
+                            sound.playPowerup();
+                            const pos = project(ent.lane, Math.max(0, ent.z));
+                            spawnParticles(pos.x, pos.y - 28 * pos.scale, '#a855f7', 14);
+                            addPopup(pos.x, pos.y - 60, '🧲 แม่เหล็ก!', '#9333ea');
+                        } else if (ent.type === 'sneakers' && !ent.collected) {
+                            ent.collected = true;
+                            player.sneakersTimer = 10.0;
+                            sound.playPowerup();
+                            const pos = project(ent.lane, Math.max(0, ent.z));
+                            spawnParticles(pos.x, pos.y - 28 * pos.scale, '#34d399', 14);
+                            addPopup(pos.x, pos.y - 60, '👟 รองเท้าเด้ง!', '#059669');
+                        } else if (ent.type === 'jetpack' && !ent.collected) {
+                            ent.collected = true;
+                            player.jetpackTimer = 6.0;
+                            sound.playPowerup();
+                            const pos = project(ent.lane, Math.max(0, ent.z));
+                            spawnParticles(pos.x, pos.y - 28 * pos.scale, '#fbbf24', 20);
+                            addPopup(pos.x, pos.y - 60, '🚀 เจ็ทแพ็กรุ้ง!', '#d97706');
+                        } else if (ent.type === 'x2' && !ent.collected) {
+                            ent.collected = true;
+                            player.x2Timer = 10.0;
+                            sound.playPowerup();
+                            const pos = project(ent.lane, Math.max(0, ent.z));
+                            spawnParticles(pos.x, pos.y - 28 * pos.scale, '#fde047', 14);
+                            addPopup(pos.x, pos.y - 60, '⭐ คะแนน x2!', '#ca8a04');
+                        } else if (!isCollectible && !ent.hit && player.invulnTimer <= 0 && player.jetpackTimer <= 0) {
+                            let safe = player.groundY > 40 && player.y > 60;
+                            if ((ent.type === 'fence' || ent.type === 'barrel') && player.y > 38) safe = true;
+                            else if (ent.type === 'sign' && (player.isSliding || player.y > 55)) safe = true;
+                            if (!safe) {
+                                ent.hit = true;
+                                handleObstacleHit();
+                            }
+                        }
+                    }
+
+                    if (ent.z < -0.15 || ent.collected) entities.splice(i, 1);
+                }
+
+                // Particles & Popups
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const pt = particles[i];
+                    pt.x += pt.vx;
+                    pt.y += pt.vy;
+                    pt.vy += 0.14;
+                    pt.life -= dt * 2.4;
+                    if (pt.life <= 0) particles.splice(i, 1);
+                }
+                for (let i = popups.length - 1; i >= 0; i--) {
+                    const pop = popups[i];
+                    pop.y += pop.vy * dt;
+                    pop.life -= dt * 1.65;
+                    if (pop.life <= 0) popups.splice(i, 1);
+                }
+
+                updateHUD();
+            }
+
+            // ===== Rendering =====
+            function drawBackground() {
+                const horizonY = height * 0.29;
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+                skyGrad.addColorStop(0, '#f9c6dc');
+                skyGrad.addColorStop(0.58, '#fde2ec');
+                skyGrad.addColorStop(1, '#fff6f9');
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, width, horizonY);
+
+                // Sun
+                ctx.fillStyle = 'rgba(255, 252, 238, 0.72)';
+                ctx.beginPath();
+                ctx.arc(width * 0.82, horizonY * 0.44, Math.min(width, height) * 0.058, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Clouds
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+                clouds.forEach(c => {
+                    const cx = c.x * width, cy = c.y * height, r = 20 * c.scale;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    ctx.arc(cx + r * 0.9, cy - r * 0.22, r * 0.82, 0, Math.PI * 2);
+                    ctx.arc(cx + r * 1.7, cy, r * 0.7, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // Ground
+                const groundGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+                groundGrad.addColorStop(0, '#f3dce6');
+                groundGrad.addColorStop(0.32, '#f9d5e4');
+                groundGrad.addColorStop(1, '#f4bed4');
+                ctx.fillStyle = groundGrad;
+                ctx.fillRect(0, horizonY, width, height - horizonY);
+
+                // Soft Lavender-Rose Horizon Mist & Hills
+                ctx.fillStyle = 'rgba(229, 194, 214, 0.65)';
+                ctx.beginPath();
+                ctx.moveTo(0, horizonY);
+                for (let x = 0; x <= width; x += 90) {
+                    const hillH = Math.sin(x * 0.0055) * 10 + 14;
+                    ctx.lineTo(x, horizonY - hillH);
+                }
+                ctx.lineTo(width, horizonY);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // ===== 3D Helpers =====
+            // จุด 3D: เลน, เยื้องซ้ายขวา, ความสูง, ความลึก
+            function pt(lane, dx, h, z) {
+                const p = project(lane, z);
+                return [p.x + dx * p.scale, p.y - h * p.scale];
+            }
+            function shade(hex, f) {
+                const n = parseInt(hex.slice(1), 16);
+                return 'rgb(' + [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f))).join(',') + ')';
+            }
+            function poly(points, fill) {
+                ctx.fillStyle = fill;
+                ctx.strokeStyle = 'rgba(80,20,55,0.35)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                points.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+            }
+            // กล่อง 3D: ด้านข้าง + ด้านบน + ด้านหน้า
+            function box(lane, x0, x1, h0, h1, zn, zf, color) {
+                const v = (x, h, z) => pt(lane, x, h, z);
+                const mid = project(lane, zn);
+                if (mid.x + x0 * mid.scale > width / 2) poly([v(x0,h0,zn), v(x0,h0,zf), v(x0,h1,zf), v(x0,h1,zn)], shade(color, -0.28));
+                if (mid.x + x1 * mid.scale < width / 2) poly([v(x1,h0,zn), v(x1,h0,zf), v(x1,h1,zf), v(x1,h1,zn)], shade(color, -0.28));
+                poly([v(x0,h1,zn), v(x1,h1,zn), v(x1,h1,zf), v(x0,h1,zf)], shade(color, 0.35));
+                poly([v(x0,h0,zn), v(x1,h0,zn), v(x1,h1,zn), v(x0,h1,zn)], color);
+            }
+            // ทรงกลม/แคปซูลแบบมีแสงเงา
+            function ball(x, y, rx, ry, color) {
+                const g = ctx.createRadialGradient(x - rx * 0.35, y - ry * 0.4, rx * 0.1, x, y, Math.max(rx, ry) * 1.15);
+                g.addColorStop(0, shade(color, 0.55)); g.addColorStop(0.55, color); g.addColorStop(1, shade(color, -0.3));
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2); ctx.fill();
+            }
+            function shadow(x, y, r) {
+                ctx.fillStyle = 'rgba(90,20,60,0.22)';
+                ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+            }
+            function label(text, lane, h, z, color) {
+                const q = pt(lane, 0, h, z);
+                ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.font = `bold ${Math.max(8, 17 * project(lane, z).scale)}px Kanit, sans-serif`;
+                ctx.fillText(text, q[0], q[1]);
+            }
+
+            function drawRoad() {
+                const band = (l0, l1, z0, z1, c) => poly([pt(l0,0,0,z0), pt(l1,0,0,z0), pt(l1,0,0,z1), pt(l0,0,0,z1)], c);
+                band(-1.6, 1.6, -0.2, 2, '#d9b6c8');
+                for (let i = 15; i >= -2; i--) {
+                    const z = (i + 1 - (roadScroll * 12 % 1) - 1) / 12;
+                    [-1, 0, 1].forEach(l => band(l - 0.38, l + 0.38, Math.max(-0.18, z), Math.max(-0.18, z + 0.028), '#a87b8e'));
+                }
+                [-1, 0, 1].forEach(l => [-0.26, 0.26].forEach(r => box(l + r, -3, 3, 0, 6, -0.18, 1.6, '#cbd5e1')));
+            }
+
+            function drawTree(side, z, house) {
+                if (house) {
+                    const c = side < 0 ? '#f9a8d4' : '#a5d8f3';
+                    box(side * 2.35, -55, 55, 0, 130, z, z + 0.09, c);
+                    box(side * 2.35, -64, 64, 130, 150, z, z + 0.09, '#e11d74');
+                    box(side * 2.35, -18, 18, 55, 95, z - 0.002, z, '#fff7cc');
+                    return;
+                }
+                const p = project(side * 2.05, z), s = p.scale;
+                box(side * 2.05, -7, 7, 0, 55, z, z + 0.015, '#a9747f');
+                ball(p.x, p.y - 82 * s, 38 * s, 40 * s, '#f4a9c9');
+            }
+
+            function drawCart(c) {
+                const zF = Math.max(-0.1, c.zStart), zB = Math.min(1.6, c.zEnd);
+                if (zF >= zB) return;
+                ctx.globalAlpha = c.hit ? 0.45 : 1;
+                box(c.lane, -52, 52, 8, ROOF_HEIGHT, zF, zB, c.color);
+                if (c.zStart > -0.1) {
+                    box(c.lane, -36, 36, 42, 68, zF - 0.002, zF, '#bae6fd');
+                    [-34, 34].forEach(x => { const q = pt(c.lane, x, 24, zF); ball(q[0], q[1], 7 * project(c.lane, zF).scale, 7 * project(c.lane, zF).scale, '#fde68a'); });
+                }
+                if (c.hasRamp && c.zStart > -0.1) {
+                    const zr = Math.max(-0.12, c.zStart - c.rampLen), v = (x, h, z) => pt(c.lane, x, h, z);
+                    const sx = c.lane < 0 ? 50 : -50;
+                    if (c.lane !== 0) poly([v(sx,0,zr), v(sx,0,zF), v(sx,ROOF_HEIGHT,zF)], '#d9a93a');
+                    poly([v(-50,0,zr), v(50,0,zr), v(50,ROOF_HEIGHT,zF), v(-50,ROOF_HEIGHT,zF)], '#fcd96a');
+                }
+                ctx.globalAlpha = 1;
+            }
+
+            function drawCarrot(ent) {
+                const p = project(ent.lane, ent.z), s = p.scale;
+                const y = p.y - ((ent.yOffset || 0) + 30) * s + Math.sin(animationTime * 6 + ent.bobOffset) * 5 * s;
+                if (!ent.yOffset) shadow(p.x, p.y, 13 * s);
+                const turn = 0.35 + 0.65 * Math.abs(Math.cos(animationTime * 4 + ent.bobOffset)); // หมุนแบบ 3D
+                ctx.save(); ctx.translate(p.x, y); ctx.scale(turn, 1);
+                ball(-5 * s, -20 * s, 5 * s, 11 * s, '#22c55e'); ball(5 * s, -20 * s, 5 * s, 11 * s, '#22c55e');
+                const g = ctx.createLinearGradient(-13 * s, 0, 13 * s, 0);
+                g.addColorStop(0, '#fdba74'); g.addColorStop(0.45, '#fb923c'); g.addColorStop(1, '#c2410c');
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.ellipse(0, -11 * s, 13 * s, 5 * s, 0, Math.PI, 0); ctx.lineTo(0, 24 * s); ctx.closePath(); ctx.fill();
+                ctx.restore();
+            }
+
+            function drawPowerup(ent) {
+                const p = project(ent.lane, ent.z), s = p.scale;
+                const y = p.y - 42 * s + Math.sin(animationTime * 5 + ent.bobOffset) * 8 * s;
+                const color = { magnet: '#c084fc', sneakers: '#34d399', jetpack: '#fbbf24', x2: '#facc15' }[ent.type] || '#f9a8d4';
+                shadow(p.x, p.y, 22 * s);
+                ball(p.x, y, 28 * s, 28 * s, color);
+                ctx.font = `${Math.max(10, 30 * s)}px sans-serif`;
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText({ magnet: '🧲', sneakers: '👟', jetpack: '🚀', x2: '⭐' }[ent.type] || '✨', p.x, y);
+            }
+
+            function drawObstacle(ent) {
+                const l = ent.lane, z = ent.z, p = project(l, z), s = p.scale;
+                shadow(p.x, p.y, 55 * s);
+                if (ent.type === 'fence') {
+                    [-42, 32].forEach(x => box(l, x, x + 10, 0, 52, z, z + 0.012, '#db2777'));
+                    [12, 32].forEach(h => box(l, -50, 50, h, h + 12, z - 0.004, z, '#f9a8d4'));
+                } else if (ent.type === 'barrel') {
+                    const w = 34 * s, h = 58 * s;
+                    const g = ctx.createLinearGradient(p.x - w, 0, p.x + w, 0);
+                    g.addColorStop(0, '#be123c'); g.addColorStop(0.38, '#fda4af'); g.addColorStop(1, '#881337');
+                    ctx.fillStyle = g;
+                    ctx.beginPath(); ctx.ellipse(p.x, p.y, w, w * 0.3, 0, 0, Math.PI); ctx.lineTo(p.x - w, p.y - h); ctx.lineTo(p.x + w, p.y - h); ctx.closePath(); ctx.fill();
+                    ctx.fillStyle = '#fde047'; ctx.fillRect(p.x - w, p.y - h * 0.65, w * 2, h * 0.2);
+                    ball(p.x, p.y - h, w, w * 0.32, '#fb7185');
+                } else if (ent.type === 'hay') {
+                    box(l, -45, 45, 0, 80, z, z + 0.045, '#facc15');
+                    [-24, 18].forEach(x => box(l, x, x + 6, 0, 80, z - 0.002, z, '#a16207'));
+                    label('หลบ!', l, 40, z - 0.002, '#713f12');
+                } else if (ent.type === 'sign') {
+                    [-50, 41].forEach(x => box(l, x, x + 9, 0, 120, z, z + 0.012, '#94a3b8'));
+                    box(l, -55, 55, 72, 122, z - 0.006, z + 0.012, '#fde047');
+                    label('ก้มลอด!', l, 97, z - 0.006, '#b91c1c');
+                }
+            }
+
+            // หมูมองจากด้านหลัง แบบเกมวิ่ง
+            function drawPig() {
+                const p = project(player.visualLane, 0), s = p.scale, u = p.unit;
+                const run = animationTime * 14;
+                const air = player.isJumping || player.y > player.groundY || player.jetpackTimer > 0;
+                const bounce = air ? 0 : Math.abs(Math.sin(run)) * 7 * s;
+                const swing = Math.sin(run) * 12 * s;
+                shadow(p.x, p.y - player.groundY * u, 38 * s * Math.max(0.35, 1 - (player.y - player.groundY) / 180));
+                ctx.save();
+                ctx.translate(p.x, p.y - player.y * u - bounce);
+                if (player.jetpackTimer > 0) ['#f472b6', '#fb923c', '#facc15', '#4ade80', '#38bdf8'].forEach((c, i) => {
+                    ctx.fillStyle = c; ctx.fillRect((-18 + i * 7) * s, -20 * s, 6 * s, (45 + Math.random() * 18) * s);
+                });
+                if (player.boardTimer > 0) { ball(0, 2 * s, 46 * s, 13 * s, '#38bdf8'); }
+                if (player.invulnTimer > 0 && Math.floor(animationTime * 16) % 2 === 0) ctx.globalAlpha = 0.55;
+                if (player.isSliding && player.y <= player.groundY + 12) ctx.scale(1.18, 0.55);
+                const shoe = player.sneakersTimer > 0 ? '#10b981' : '#e11d74';
+                [-1, 1].forEach(d => {
+                    ball(d * 14 * s, -18 * s + d * swing * 0.5, 9 * s, 18 * s, '#f9a8d4');
+                    ball(d * 14 * s, -4 * s + d * swing, 11 * s, 8 * s, shoe);
+                });
+                [-1, 1].forEach(d => ball(d * 31 * s, -52 * s + d * swing * 0.6, 8 * s, 17 * s, '#ffb3d1'));
+                ball(0, -50 * s, 31 * s, 33 * s, '#ffb3d1');
+                ball(0, -36 * s, 28 * s, 19 * s, '#60a5fa');
+                [-1, 1].forEach(d => ball(d * 22 * s, -108 * s, 9 * s, 16 * s, '#ff8fbd'));
+                ball(0, -90 * s, 28 * s, 27 * s, '#ffc2db');
+                ctx.strokeStyle = '#db2777'; ctx.lineWidth = 4 * s; ctx.beginPath();
+                ctx.arc(Math.sin(run) * 2 * s, -38 * s, 8 * s, 0, Math.PI * 1.7); ctx.stroke();
+                ctx.restore();
+            }
+
+            function drawButcher() {
+                const p = project(player.visualLane * 0.9, butcher.visualZ), s = p.scale * 0.9;
+                const run = animationTime * 13 + 1;
+                ctx.save();
+                ctx.translate(p.x, p.y + 18 * s - Math.abs(Math.sin(run)) * 6 * s);
+                [-1, 1].forEach(d => ball(d * 13 * s, -10 * s + d * Math.sin(run) * 8 * s, 10 * s, 20 * s, '#475569'));
+                ball(0, -46 * s, 30 * s, 34 * s, '#e2e8f0');
+                [-1, 1].forEach(d => ball(d * 30 * s, -50 * s, 9 * s, 21 * s, '#e2e8f0'));
+                ctx.save(); ctx.translate(34 * s, -62 * s); ctx.rotate(Math.sin(animationTime * 12) * 0.35 - 0.1);
+                ctx.fillStyle = '#92400e'; ctx.fillRect(-4 * s, -14 * s, 8 * s, 24 * s);
+                poly([[-4 * s, -44 * s], [26 * s, -44 * s], [26 * s, -14 * s], [-4 * s, -14 * s]], '#cbd5e1');
+                ctx.restore();
+                ball(0, -88 * s, 20 * s, 20 * s, '#fdba8c');
+                [-11, 11, 0].forEach(x => ball(x * s, -116 * s, 13 * s, 14 * s, '#f8fafc'));
+                ball(0, -104 * s, 19 * s, 9 * s, '#f1f5f9');
+                ctx.restore();
+            }
+
+            function draw() {
+                ctx.save();
+                if (shakeTime > 0) {
+                    const amp = Math.min(5, shakeTime * 14);
+                    ctx.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
+                }
+                drawBackground();
+                drawRoad();
+
+                // วาดทุกอย่างเรียงจากไกลมาใกล้
+                const scene = [];
+                trees.forEach(t => scene.push([t.z, () => drawTree(t.side, t.z, t.house)]));
+                carts.forEach(c => scene.push([c.zEnd, () => drawCart(c)]));
+                entities.forEach(e => {
+                    if (e.z < -0.08) return;
+                    const fn = e.type === 'carrot' ? drawCarrot : ['magnet', 'sneakers', 'jetpack', 'x2'].includes(e.type) ? drawPowerup : drawObstacle;
+                    scene.push([e.z, () => fn(e)]);
+                });
+                scene.push([0.001, drawPig]);
+                scene.sort((a, b) => b[0] - a[0]).forEach(item => item[1]());
+                if (gameState !== 'menu' && player.jetpackTimer <= 0) drawButcher();
+
+                // Faint Speed Lines (Jetpack or LV.4+ only)
+                if (gameState === 'playing' && (speedLevel >= 4 || player.jetpackTimer > 0)) {
+                    ctx.strokeStyle = player.jetpackTimer > 0 ? 'rgba(255,255,255,0.26)' : 'rgba(255,255,255,0.14)';
+                    ctx.lineWidth = 1.8;
+                    speedLines.forEach(l => {
+                        ctx.beginPath();
+                        ctx.moveTo(l.x * width, l.y * height);
+                        ctx.lineTo(l.x * width, l.y * height + l.len * 0.75);
+                        ctx.stroke();
+                    });
+                }
+
+                // Sakura Petals
+                ctx.fillStyle = 'rgba(248, 198, 218, 0.65)';
+                petals.forEach(p => {
+                    ctx.save();
+                    ctx.translate(p.x * width, p.y * height);
+                    ctx.rotate(p.rot);
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // Particles
+                particles.forEach(pt => {
+                    ctx.globalAlpha = Math.max(0, pt.life * 0.78);
+                    ctx.fillStyle = pt.color;
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.globalAlpha = 1;
+
+                // Floating Score Popups
+                popups.forEach(pop => {
+                    ctx.globalAlpha = Math.max(0, pop.life * 0.9);
+                    ctx.font = 'bold 18px Kanit, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.strokeStyle = pop.color;
+                    ctx.lineWidth = 3;
+                    ctx.strokeText(pop.text, pop.x, pop.y);
+                    ctx.fillText(pop.text, pop.x, pop.y);
+                });
+                ctx.globalAlpha = 1;
+
+                ctx.restore();
+            }
+
+            // ===== Main Game Loop =====
+            let lastTime = performance.now();
+            function loop(now) {
+                const dt = Math.min((now - lastTime) / 1000, 0.033);
+                lastTime = now;
+                update(dt);
+                draw();
+                requestAnimationFrame(loop);
+            }
+
+            draw();
+            requestAnimationFrame(loop);
+        })();
+    </script>
+</body>
+</html>
